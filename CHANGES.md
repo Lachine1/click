@@ -104,6 +104,8 @@ Released 2026-11-09
 - An empty `envvar`, such as `[]` or `""`, shows the same help and error message as
   no `envvar` when `show_envvar=True`. The help screen used to show `[env var: ]`.
   {pr}`3884`
+- When `show_envvar=True` and `auto_envvar_prefix` is set, the derived environment
+  variable is shown in error messages as well as the help screen. {issue}`3914`
 - Align command's deprecated help text to options and arguments: do not translate the
   command's own help text, only the `(DEPRECATED)` label. {pr}`3901`
 

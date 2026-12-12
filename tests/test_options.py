@@ -1279,6 +1279,46 @@ def test_missing_envvar(runner):
     assert "Error: Missing option '--foo'." in result.output
 
 
+def test_missing_envvar_auto_prefix(runner):
+    """The error hint shows the env var derived from ``auto_envvar_prefix``."""
+    cli = click.Command(
+        "cli", params=[click.Option(["--foo"], show_envvar=True, required=True)]
+    )
+    result = runner.invoke(cli, [], auto_envvar_prefix="TEST")
+    assert result.exit_code == 2
+    assert "Error: Missing option '--foo' (env var: 'TEST_FOO')." in result.output
+
+
+def test_missing_envvar_auto_prefix_not_allowed(runner):
+    """``allow_from_autoenv=False`` keeps the derived env var out of the hint."""
+    option = click.Option(
+        ["--foo"], show_envvar=True, required=True, allow_from_autoenv=False
+    )
+    result = runner.invoke(
+        click.Command("cli", params=[option]), [], auto_envvar_prefix="TEST"
+    )
+    assert result.exit_code == 2
+    assert "Error: Missing option '--foo'." in result.output
+
+
+def test_bad_envvar_auto_prefix(runner):
+    """The error hint shows the derived env var for invalid values too."""
+    option = click.Option(["--port"], type=int, show_envvar=True)
+    result = runner.invoke(
+        click.Command("cli", params=[option]),
+        ["--port", "x"],
+        auto_envvar_prefix="TEST",
+    )
+    assert result.exit_code == 2
+    assert "Error: Invalid value for '--port' (env var: 'TEST_PORT')" in result.output
+
+
+def test_missing_envvar_auto_prefix_no_ctx():
+    """Without a context, only an explicit env var can be shown."""
+    option = click.Option(["--foo"], show_envvar=True)
+    assert option.get_error_hint(None) == "'--foo'"
+
+
 @pytest.mark.parametrize(
     ("envvar", "expected"),
     [

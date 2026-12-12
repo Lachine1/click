@@ -3813,14 +3813,40 @@ class Option(Parameter):
             value = value()
         return value
 
+    def _resolve_show_envvar(
+        self, ctx: Context | None
+    ) -> str | cabc.Sequence[str] | None:
+        """The environment variable names to display for this option.
+
+        This is the explicitly configured :attr:`envvar`, or the name derived
+        from :attr:`Context.auto_envvar_prefix` if that is allowed and set.
+        """
+        envvar = self.envvar
+
+        if (
+            not envvar
+            and self.allow_from_autoenv
+            and ctx is not None
+            and ctx.auto_envvar_prefix is not None
+            and self.name
+        ):
+            envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
+
+        return envvar
+
     def get_error_hint(self, ctx: Context | None) -> str:
         result = super().get_error_hint(ctx)
-        if self.show_envvar and self.envvar:
-            envvars = [self.envvar] if isinstance(self.envvar, str) else self.envvar
-            # An environment variable is allowed to feature a space or a comma on all
-            # platforms, hence the quotes around each.
-            var_str = ", ".join(f"'{var}'" for var in envvars)
-            result += f" (env var: {var_str})"
+
+        if self.show_envvar:
+            envvar = self._resolve_show_envvar(ctx)
+
+            if envvar:
+                envvars = [envvar] if isinstance(envvar, str) else envvar
+                # An environment variable is allowed to feature a space or a comma on
+                # all platforms, hence the quotes around each.
+                var_str = ", ".join(f"'{var}'" for var in envvars)
+                result += f" (env var: {var_str})"
+
         return result
 
     def _check_name_is_normalized(self, name: str, decls: cabc.Sequence[str]) -> None:
@@ -3970,14 +3996,7 @@ class Option(Parameter):
         extra: types.OptionHelpExtra = {}
 
         if self.show_envvar:
-            envvar = self.envvar
-
-            if not envvar and (
-                self.allow_from_autoenv
-                and ctx.auto_envvar_prefix is not None
-                and self.name
-            ):
-                envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
+            envvar = self._resolve_show_envvar(ctx)
 
             if envvar:
                 if isinstance(envvar, str):
